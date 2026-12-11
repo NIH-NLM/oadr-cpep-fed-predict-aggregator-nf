@@ -25,17 +25,34 @@ params.outdir = 'results'
 include { aggregate_vectors_process } from './modules/oadr_cpep/aggregate_vectors.nf'
 
 workflow {
-    if (params.sheet) {
-        files_ch = channel.fromPath(params.sheet, checkIfExists: true)
+    // Cells of the design file that name a per-site payload, by extension.
+    def payload_ext = ['.json', '.csv', '.pkl']
+
+    // The design file. CloudOS Federated Analysis writes it itself — one row per
+    // distributed run (one per site), one column per Federated Data Output mapping
+    // (e.g. *_ridge_iter*.json -> ridge) — and hands it over as the aggregated
+    // workflow's only input. A hand-written sheet with a single `file` column is
+    // the same shape with one column, so both are read the same way: take every
+    // cell that names a payload. Non-file columns the platform may add (a run id,
+    // a site label) are ignored by extension, never by position.
+    def design = params.sheet ?: params.input
+
+    if (design) {
+        files_ch = channel.fromPath(design, checkIfExists: true)
                           .splitCsv(header: true)
-                          .map { row -> file(row.file, checkIfExists: true) }
+                          .flatMap { row ->
+                              row.values()
+                                 .collect { v -> v?.toString()?.trim() }
+                                 .findAll { v -> v && payload_ext.any { e -> v.toLowerCase().endsWith(e) } }
+                                 .collect { v -> file(v, checkIfExists: true) }
+                          }
                           .collect()
     } else if (params.vectors) {
         def files = (params.vectors instanceof List ? params.vectors
                      : params.vectors.toString().tokenize(',')).collect { f -> f.toString().trim() }
         files_ch = channel.fromPath(files, checkIfExists: true).collect()
     } else {
-        error "Provide --sheet <CSV with a 'file' column> or --vectors '<comma-separated files>'"
+        error "Provide --sheet / --input <design CSV> or --vectors '<comma-separated files>'"
     }
     aggregate_vectors_process(files_ch)
 }
