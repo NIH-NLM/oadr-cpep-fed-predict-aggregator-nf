@@ -35,7 +35,7 @@ workflow {
     // the same shape with one column, so both are read the same way: take every
     // cell that names a payload. Non-file columns the platform may add (a run id,
     // a site label) are ignored by extension, never by position.
-    // Lifebit passes it as --design_file.
+    // The Lifebit Platform passes it as --design_file.
     def design = params.sheet ?: params.input ?: params.design_file
 
     if (design) {
@@ -43,7 +43,7 @@ workflow {
                           .splitCsv(header: true)
                           .flatMap { row ->
                               row.values()
-                                 // one output pattern can match several files: Lifebit joins them with ';'
+                                 // one output pattern can match several files: the Lifebit Platform joins them with ';'
                                  .collectMany { v -> (v ?: '').toString().tokenize(';')*.trim() }
                                  .findAll { v -> v && payload_ext.any { e -> v.toLowerCase().endsWith(e) } }
                                  .collect { v -> file(v, checkIfExists: true) }
