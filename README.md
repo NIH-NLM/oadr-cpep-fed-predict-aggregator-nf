@@ -79,7 +79,7 @@ Note: Nextflow's own options take **one** dash (`-profile`); your params take
 | Param | Default | Meaning |
 |---|---|---|
 | `--sheet` | — | a CSV with a `file` column, one path per row (either workflow) |
-| `--design_file` | — | `main.nf`: the design file CloudOS Federated Analysis generates and passes to the aggregation workflow; read the same way as `--input` |
+| `--design_file` | — | `main.nf`: the design file Lifebit Federated Analysis generates and passes to the aggregation workflow; read the same way as `--input` |
 | `--vectors` | — | `aggregate.nf`: comma-separated list of per-site vector/forest files |
 | `--features` | — | `consensus.nf`: comma-separated list of per-site selection files |
 | `--aggregation` | `fedavg` | `aggregate.nf` combine rule: `fedavg` / `median` / `mean` |
