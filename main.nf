@@ -35,7 +35,8 @@ workflow {
     // the same shape with one column, so both are read the same way: take every
     // cell that names a payload. Non-file columns the platform may add (a run id,
     // a site label) are ignored by extension, never by position.
-    def design = params.sheet ?: params.input
+    // CloudOS passes it as --design_file.
+    def design = params.sheet ?: params.input ?: params.design_file
 
     if (design) {
         files_ch = channel.fromPath(design, checkIfExists: true)
@@ -52,7 +53,7 @@ workflow {
                      : params.vectors.toString().tokenize(',')).collect { f -> f.toString().trim() }
         files_ch = channel.fromPath(files, checkIfExists: true).collect()
     } else {
-        error "Provide --sheet / --input <design CSV> or --vectors '<comma-separated files>'"
+        error "Provide --sheet / --input / --design_file <design CSV> or --vectors '<comma-separated files>'"
     }
     aggregate_vectors_process(files_ch)
 }
