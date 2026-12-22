@@ -43,10 +43,12 @@ workflow {
                           .splitCsv(header: true)
                           .flatMap { row ->
                               row.values()
-                                 .collect { v -> v?.toString()?.trim() }
+                                 // one output pattern can match several files: CloudOS joins them with ';'
+                                 .collectMany { v -> (v ?: '').toString().tokenize(';')*.trim() }
                                  .findAll { v -> v && payload_ext.any { e -> v.toLowerCase().endsWith(e) } }
                                  .collect { v -> file(v, checkIfExists: true) }
                           }
+                          .ifEmpty { error "No .json/.csv/.pkl files in ${design}: check the Federated Data Output patterns (MISSING_FILE means a pattern matched nothing)" }
                           .collect()
     } else if (params.vectors) {
         def files = (params.vectors instanceof List ? params.vectors
