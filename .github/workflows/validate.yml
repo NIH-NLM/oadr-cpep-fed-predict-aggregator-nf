@@ -1,0 +1,43 @@
+name: Validate pipeline schema
+
+# The schema is what binds CloudOS's Federated Analysis design file to --input. This
+# repository had no schema at all until a federated run reached the aggregation step
+# with no parameters bound and failed there, after every site had already done its
+# work. The schema and the config drift apart one edit at a time, and both ways of
+# disagreeing fail at runtime rather than in review — so this runs on pull requests
+# as well as main.
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  schema:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      # nextflow_schema.json describes the launch form and nextflow.config supplies
+      # the defaults, so both should list the same parameters.
+      - name: Schema and config agree
+        run: python3 tools/check_schema.py
+
+      - name: Install Nextflow
+        run: |
+          curl -s https://get.nextflow.io | bash
+          sudo mv nextflow /usr/local/bin/
+
+      # check_schema.py reads params{} with a regex, so it would pass on a config
+      # Nextflow itself cannot parse. Linting every entry point catches that, and
+      # covers consensus.nf and aggregate.nf as well as main.nf.
+      - name: Lint workflows and modules
+        run: nextflow lint main.nf aggregate.nf consensus.nf nextflow.config modules/

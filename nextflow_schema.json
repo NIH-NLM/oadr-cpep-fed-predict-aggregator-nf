@@ -1,0 +1,99 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "https://raw.githubusercontent.com/NIH-NLM/oadr-cpep-fed-predict-aggregator-nf/main/nextflow_schema.json",
+    "title": "oadr-cpep-fed-predict-aggregator-nf pipeline parameters",
+    "description": "Combine the per-site coefficient vectors and random forests into the federated model. Runs as the aggregated workflow of a CloudOS Federated Analysis, or standalone on an explicit list of per-site payloads.",
+    "type": "object",
+    "additionalProperties": true,
+    "$defs": {
+        "input_output_options": {
+            "title": "Input/Output Options",
+            "type": "object",
+            "fa_icon": "fas fa-terminal",
+            "description": "The per-site payloads to aggregate, and where the result is written.",
+            "properties": {
+                "input": {
+                    "type": "string",
+                    "format": "file-path",
+                    "mimetype": "text/csv",
+                    "pattern": "^\\S+\\.csv$",
+                    "description": "The design file CloudOS Federated Analysis generates, naming each site's payloads.",
+                    "help_text": "One row per distributed run (one per site), one column per Federated Data Output mapping. The platform writes it and passes it as the aggregated workflow's only input, which is why it is declared here: without a schema entry there is no parameter for the platform to bind the design file to, and the workflow launches with nothing. Every cell naming a .json, .csv or .pkl is read as a payload; other columns the platform adds (a run id, a site label) are ignored by extension, never by position.",
+                    "fa_icon": "fas fa-file-csv"
+                },
+                "sheet": {
+                    "type": "string",
+                    "format": "file-path",
+                    "mimetype": "text/csv",
+                    "pattern": "^\\S+\\.csv$",
+                    "description": "A hand-written sheet with a single `file` column, one payload per row.",
+                    "help_text": "The same shape as the platform's design file with one column, and read by the same code. Takes precedence over `input`. Use it to re-run an aggregation over payloads you have already collected.",
+                    "fa_icon": "fas fa-file-csv"
+                },
+                "vectors": {
+                    "type": "string",
+                    "description": "Per-site payloads as a comma-separated list, instead of a sheet.",
+                    "help_text": "Coefficient-vector CSVs, *_iter<n>.json exchange payloads, and RF .pkl forests. Convenient for a local run; a sheet is better on the platform, where paths are long.",
+                    "fa_icon": "fas fa-list"
+                },
+                "features": {
+                    "type": "string",
+                    "description": "Per-site *_selected_features.csv files for consensus.nf, comma-separated.",
+                    "help_text": "Used by the consensus entry point rather than by main.nf, which aggregates fitted vectors.",
+                    "fa_icon": "fas fa-list-check"
+                },
+                "outdir": {
+                    "type": "string",
+                    "description": "Folder for the results, relative to the job results.",
+                    "default": "results",
+                    "fa_icon": "fas fa-folder-open"
+                },
+                "publish_mode": {
+                    "type": "string",
+                    "description": "How results are published out of the work directory.",
+                    "enum": ["symlink", "rellink", "link", "copy", "copyNoFollow", "move"],
+                    "default": "copy",
+                    "fa_icon": "fas fa-copy",
+                    "hidden": true
+                }
+            }
+        },
+        "aggregation_options": {
+            "title": "Aggregation",
+            "type": "object",
+            "fa_icon": "fas fa-object-group",
+            "description": "How the per-site models are combined.",
+            "properties": {
+                "aggregation": {
+                    "type": "string",
+                    "description": "How the per-site coefficient vectors are combined.",
+                    "help_text": "fedavg weights each site by its n_subjects, so a 159-subject round is not dominated by an 11-subject site. median and mean are unweighted, and are mainly there to show how much the weighting matters. Forests are always combined as a union, never averaged.",
+                    "enum": ["fedavg", "median", "mean"],
+                    "default": "fedavg",
+                    "fa_icon": "fas fa-scale-balanced"
+                }
+            }
+        },
+        "container_images": {
+            "title": "Container images",
+            "type": "object",
+            "fa_icon": "fas fa-cube",
+            "description": "The image carrying the oadr-cpep CLI.",
+            "properties": {
+                "container": {
+                    "type": "string",
+                    "description": "The oadr-cpep package image.",
+                    "help_text": "Built and published by the oadr-cpep repository; this workflow only references it. Pin it to a tag rather than latest for a run whose results must be reproducible — the RandomForest union is sensitive to the scikit-learn version.",
+                    "default": "ghcr.io/nih-nlm/oadr-cpep:latest",
+                    "fa_icon": "fas fa-cube",
+                    "hidden": true
+                }
+            }
+        }
+    },
+    "allOf": [
+        { "$ref": "#/$defs/input_output_options" },
+        { "$ref": "#/$defs/aggregation_options" },
+        { "$ref": "#/$defs/container_images" }
+    ]
+}
