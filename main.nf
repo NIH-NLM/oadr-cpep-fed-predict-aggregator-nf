@@ -55,7 +55,27 @@ workflow {
                      : params.vectors.toString().tokenize(',')).collect { f -> f.toString().trim() }
         files_ch = channel.fromPath(files, checkIfExists: true).collect()
     } else {
-        error "Provide --sheet / --input / --design_file <design CSV> or --vectors '<comma-separated files>'"
+        // Nothing arrived to aggregate. The platform's own name for the design file is
+        // --design_file, read above, so the likely cause is no longer a name mismatch --
+        // it is a Federated Analysis that produced no design file at all, which from
+        // inside the run looks identical to being launched with no arguments. Report
+        // every parameter actually received so the next failure distinguishes the two
+        // instead of leaving it to be guessed, as it was for the 22 Dec run. Values
+        // whose NAME looks like a credential are redacted: an error message is written
+        // to logs that outlive the run it came from.
+        def secret = ~/(?i).*(key|token|secret|password|credential).*/
+        def received = params.findAll { _k, v -> v != null && v.toString() != '' }
+                             .collect { k, v -> "  ${k} = ${k ==~ secret ? '<redacted>' : v}" }
+                             .sort()
+        error "Provide --sheet / --input / --design_file <design CSV> or --vectors '<comma-separated files>'\n" +
+              "Nothing to aggregate: no design file and no explicit payload list.\n" +
+              "Parameters this run received (config defaults included):\n" +
+              received.join('\n') + "\n" +
+              "If only config defaults appear above, the platform bound nothing: check that " +
+              "the Federated Analysis has at least one Federated Data Output mapping, since " +
+              "with none there is no design file for it to generate.\n" +
+              "If a design file does appear above under a name this workflow does not read, " +
+              "pass that same file as --design_file."
     }
     aggregate_vectors_process(files_ch)
 }
