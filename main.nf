@@ -52,7 +52,28 @@ workflow {
                      : params.vectors.toString().tokenize(',')).collect { f -> f.toString().trim() }
         files_ch = channel.fromPath(files, checkIfExists: true).collect()
     } else {
-        error "Provide --sheet / --input <design CSV> or --vectors '<comma-separated files>'"
+        // Nothing to aggregate means the design file never arrived, and the useful
+        // question is what DID arrive. Guessing the platform's parameter name cost a
+        // run last time, so the error reports every parameter actually received:
+        // either the design file is sitting under a name this workflow does not read,
+        // or the run was launched with none at all. Values whose NAME looks like a
+        // credential are redacted -- an error message outlives the run it came from.
+        def secret = ~/(?i).*(key|token|secret|password|credential).*/
+        def received = params.findAll { _k, v -> v != null && v.toString() != '' }
+                             .collect { k, v -> "  ${k} = ${k ==~ secret ? '<redacted>' : v}" }
+                             .sort()
+        error "Provide --sheet / --input <design CSV> or --vectors '<comma-separated files>'\n" +
+              "Nothing to aggregate: no design file and no explicit payload list.\n" +
+              "Parameters this run received (config defaults included):\n" +
+              received.join('\n') + "\n" +
+              "If the design file is among them under another name, pass that same file " +
+              "as --input (or --sheet) too.\n" +
+              "On CloudOS the aggregated workflow is handed the Federated Analysis design " +
+              "file as --input, bound through nextflow_schema.json. If only config defaults " +
+              "appear above, nothing was bound: check that the analysis has at least one " +
+              "Federated Data Output mapping, since with none there is no design file to " +
+              "pass, and that the mapping's glob matches the per-site filenames — those are " +
+              "stamped with --site, which falls back to the cohort id when no site is set."
     }
     aggregate_vectors_process(files_ch)
 }
