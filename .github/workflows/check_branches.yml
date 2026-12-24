@@ -1,18 +1,31 @@
 name: Check pull request source branch
 on:
-  pull_request_target:
+  # Was pull_request_target. Every run of this workflow succeeded up to 2026-11-12
+  # and every run from 2026-12-03 ended in startup_failure without the file changing,
+  # because GitHub now blocks pull_request_target by default on public repositories.
+  # This job reads two branch names and writes nothing, so it never needed the elevated
+  # base-repository token that pull_request_target grants -- pull_request runs it with a
+  # read-only token and is the safer trigger for exactly this kind of check.
+  pull_request:
     types:
       - opened
       - reopened
       - synchronize
       - edited
+permissions:
+  contents: read
 jobs:
   check-branches:
     runs-on: ubuntu-latest
     steps:
       - name: Check branches
+        env:
+          # Read through the environment rather than interpolated into the script, so a
+          # branch name is data and never a fragment of the shell command that runs here.
+          HEAD_REF: ${{ github.head_ref }}
+          BASE_REF: ${{ github.base_ref }}
         run: |
-          if [ ${{ github.head_ref }} != "dev" ] && [ ${{ github.base_ref }} == "prod" ]; then
+          if [ "$HEAD_REF" != "dev" ] && [ "$BASE_REF" = "prod" ]; then
             echo "Merge requests to prod branch are only allowed from dev branch."
             exit 1
           fi
