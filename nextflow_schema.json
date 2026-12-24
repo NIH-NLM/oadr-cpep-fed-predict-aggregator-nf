@@ -18,7 +18,16 @@
                     "mimetype": "text/csv",
                     "pattern": "^\\S+\\.csv$",
                     "description": "The design file CloudOS Federated Analysis generates, naming each site's payloads.",
-                    "help_text": "One row per distributed run (one per site), one column per Federated Data Output mapping. The platform writes it and passes it as the aggregated workflow's only input, which is why it is declared here: without a schema entry there is no parameter for the platform to bind the design file to, and the workflow launches with nothing. Every cell naming a .json, .csv or .pkl is read as a payload; other columns the platform adds (a run id, a site label) are ignored by extension, never by position.",
+                    "help_text": "One row per distributed run (one per site), one column per Federated Data Output mapping. Kept because a hand-launched run, or an older platform build, may pass the design file under this name; Lifebit Platform Federated Analysis itself passes it as `design_file`. Every cell naming a .json, .csv or .pkl is read as a payload; other columns the platform adds (a run id, a site label) are ignored by extension, never by position.",
+                    "fa_icon": "fas fa-file-csv"
+                },
+                "design_file": {
+                    "type": "string",
+                    "format": "file-path",
+                    "mimetype": "text/csv",
+                    "pattern": "^\\S+\\.csv$",
+                    "description": "The name Lifebit Platform Federated Analysis uses for the design file it generates and hands to the aggregation workflow.",
+                    "help_text": "Same file and same reader as `input`; only the parameter name differs. The platform passes it under this name, so a run launched from a Federated Analysis arrives here rather than on `input` or `sheet`. Declared in the schema so it appears as a bindable parameter and so config and schema agree.",
                     "fa_icon": "fas fa-file-csv"
                 },
                 "sheet": {
@@ -83,7 +92,7 @@
                 "container": {
                     "type": "string",
                     "description": "The oadr-cpep package image.",
-                    "help_text": "Built and published by the oadr-cpep repository; this workflow only references it. Pin it to a tag rather than latest for a run whose results must be reproducible — the RandomForest union is sensitive to the scikit-learn version.",
+                    "help_text": "Built and published by the oadr-cpep repository; this workflow only references it. Pin it to a tag rather than latest for a run whose results must be reproducible \u2014 the RandomForest union is sensitive to the scikit-learn version.",
                     "default": "ghcr.io/nih-nlm/oadr-cpep:latest",
                     "fa_icon": "fas fa-cube",
                     "hidden": true
@@ -92,8 +101,14 @@
         }
     },
     "allOf": [
-        { "$ref": "#/$defs/input_output_options" },
-        { "$ref": "#/$defs/aggregation_options" },
-        { "$ref": "#/$defs/container_images" }
+        {
+            "$ref": "#/$defs/input_output_options"
+        },
+        {
+            "$ref": "#/$defs/aggregation_options"
+        },
+        {
+            "$ref": "#/$defs/container_images"
+        }
     ]
 }
